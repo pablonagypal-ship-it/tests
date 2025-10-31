@@ -1,73 +1,59 @@
-# React + TypeScript + Vite
+# Pixel Perfect Toolkit – Frontend MVP
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interfaz web para disparar y revisar validaciones de pixel perfect entre un frame de Figma y una implementación real (captura, URL o snippet HTML). La aplicación está pensada como punto de partida para tu flujo de handoff y QA visual.
 
-Currently, two official plugins are available:
+## Características principales
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Formulario único para capturar los parámetros clave del frame de Figma y de la implementación a contrastar.
+- Opciones para validar contra una URL responsive, una captura de pantalla o directamente HTML + CSS pegado.
+- Configuración de tolerancias y selección de chequeos (diff visual, layout/spacing, tokens de estilo).
+- Panel de resultados que resume el porcentaje de diferencia estimado y los hallazgos prioritarios, incluyendo una previsualización cuando se carga una captura.
+- Tips rápidos para integrar el flujo con automatizaciones reales (Playwright, API de Figma, pipelines de CI/CD).
 
-## React Compiler
+> Nota: hoy los resultados son mockeados para reflejar la experiencia final. El siguiente paso es conectar los endpoints reales que generen capturas, comparaciones visuales y análisis de estilos.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Requisitos
 
-## Expanding the ESLint configuration
+- Node.js ≥ 20
+- npm (incluido en Node ≥ 20)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Scripts disponibles
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+```bash
+# Instalar dependencias
+npm install
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+# Ejecutar en modo desarrollo
+npm run dev
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# Build de producción (usa TypeScript + Vite)
+npm run build
+
+# Vista previa del build
+npm run preview
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Cómo usar el MVP
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1. Ejecutá `npm run dev` y accedé a `http://localhost:5173`.
+2. Completá el `file key` y `node ID` del frame en Figma. Podés sumar un token personal si tenés la API habilitada.
+3. Elegí qué fuente querés validar (`URL`, `Captura`, `HTML`). Cada opción habilita los campos correspondientes.
+4. Ajustá tolerancias y los chequeos que querés activar.
+5. Presioná "Generar comparación" para simular el resultado. El panel derecho mostrará la ficha de hallazgos.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Integración real sugerida
+
+- **Capturas automáticas:** usar Playwright/Puppeteer (mobile y desktop) con viewport controlado para generar screenshots.
+- **Referencias desde Figma:** consumir la API para exportar PNG/SVG y tokens de estilo del frame elegido.
+- **Diff perceptual:** ejecutar Pixelmatch, Resemble.js o LooksSame para producir mapas de calor y porcentajes.
+- **Chequeos semánticos:** extraer estilos desde el DOM (CSSOM) y compararlos con los tokens de diseño.
+- **Publicación:** guardar resultados y adjuntar el diff (PNG/HTML) para revisión en Slack/Teams o dentro de un pipeline de CI.
+
+Conectá estos pasos a un backend pequeño (Node/Express, Cloud Functions, etc.) y reemplazá la generación mockeada del resultado por la respuesta real de tu servicio.
+
+## Próximos pasos
+
+- Conectar servicios reales y mostrar el diff visual (overlay o slider) dentro del panel.
+- Agregar historial de corridas y comentarios entre UX y devs.
+- Exportar reportes (PDF/Notion) para documentar entregas y QA.
+- Integrar autenticación ligera para guardar tokens de Figma y configuraciones personales.
