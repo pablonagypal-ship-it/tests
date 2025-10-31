@@ -36,7 +36,7 @@ npm run preview
 ## Cómo usar el MVP
 
 1. Ejecutá `npm run dev` y accedé a `http://localhost:5173`.
-2. Completá el `file key` y `node ID` del frame en Figma. Podés sumar un token personal si tenés la API habilitada.
+2. Pegá la URL completa del archivo en Figma (incluye `file key` y `node-id`); el sistema los extrae automáticamente. Podés sumar un token personal si tenés la API habilitada.
 3. Elegí qué fuente querés validar (`URL`, `Captura`, `HTML`). Cada opción habilita los campos correspondientes.
 4. Ajustá tolerancias y los chequeos que querés activar.
 5. Presioná "Generar comparación" para simular el resultado. El panel derecho mostrará la ficha de hallazgos.

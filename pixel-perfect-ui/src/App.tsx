@@ -12,6 +12,7 @@ interface ComparisonTargets {
 }
 
 interface ComparisonConfig {
+  figmaUrl: string
   figmaFileKey: string
   figmaNodeId: string
   figmaToken: string
@@ -52,6 +53,7 @@ const comparisonChannelCopy: Record<ComparisonChannel, { title: string; descript
 }
 
 const initialConfig: ComparisonConfig = {
+  figmaUrl: '',
   figmaFileKey: '',
   figmaNodeId: '',
   figmaToken: '',
@@ -70,13 +72,33 @@ const initialConfig: ComparisonConfig = {
   notes: ''
 }
 
-function validateConfig(config: ComparisonConfig): string | null {
-  if (!config.figmaFileKey.trim()) {
-    return 'Ingresa el File Key de Figma para continuar.'
-  }
+function extractFigmaInfo(figmaUrl: string): { fileKey: string; nodeId: string } | null {
+  try {
+    const url = new URL(figmaUrl)
+    const segments = url.pathname.split('/').filter(Boolean)
+    if (segments.length < 2) {
+      return null
+    }
 
-  if (!config.figmaNodeId.trim()) {
-    return 'Selecciona el frame o nodo de Figma a validar.'
+    const fileKey = segments[1]
+    const nodeIdParam = url.searchParams.get('node-id') ?? url.searchParams.get('node_id')
+
+    if (!fileKey || !nodeIdParam) {
+      return null
+    }
+
+    return {
+      fileKey,
+      nodeId: decodeURIComponent(nodeIdParam)
+    }
+  } catch (error) {
+    return null
+  }
+}
+
+function validateConfig(config: ComparisonConfig): string | null {
+  if (!config.figmaFileKey.trim() || !config.figmaNodeId.trim()) {
+    return 'No pudimos extraer file key y node id desde la URL de Figma.'
   }
 
   const targetsEnabled = Object.values(config.targets).some(Boolean)
@@ -154,6 +176,7 @@ function App() {
   const [isRunning, setIsRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [figmaParseError, setFigmaParseError] = useState<string | null>(null)
 
   const activeTargets = useMemo(
     () =>
@@ -170,6 +193,35 @@ function App() {
     }))
   }
 
+  const handleFigmaUrlChange = (value: string) => {
+    const trimmed = value.trim()
+    let nextFileKey = ''
+    let nextNodeId = ''
+    let parseError: string | null = null
+
+    if (trimmed) {
+      const extracted = extractFigmaInfo(trimmed)
+      if (extracted) {
+        nextFileKey = extracted.fileKey
+        nextNodeId = extracted.nodeId
+      } else {
+        parseError = 'Verifica que la URL de Figma tenga file key y node id.'
+      }
+    }
+
+    setConfig((prev) => ({
+      ...prev,
+      figmaUrl: value,
+      figmaFileKey: nextFileKey,
+      figmaNodeId: nextNodeId
+    }))
+
+    setFigmaParseError(parseError)
+    if (!parseError) {
+      setError(null)
+    }
+  }
+
   const handleScreenshotChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null
     handleInputChange('implementationScreenshot', file)
@@ -177,6 +229,16 @@ function App() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!config.figmaUrl.trim()) {
+      setError('Ingresa la URL completa del archivo en Figma.')
+      return
+    }
+
+    if (figmaParseError) {
+      setError(figmaParseError)
+      return
+    }
+
     const validationError = validateConfig(config)
     if (validationError) {
       setError(validationError)
@@ -227,25 +289,35 @@ function App() {
             <div className="section">
               <div className="section-header">
                 <h2>Referencia de Figma</h2>
-                <span className="section-subtitle">Usa el file key y el ID del frame para usar la API oficial.</span>
+                <span className="section-subtitle">Pega el enlace completo del archivo y extraemos los identificadores clave.</span>
               </div>
               <div className="field-grid columns-2">
+                <label className="field full">
+                  <span>URL completa de Figma</span>
+                  <input
+                    type="url"
+                    placeholder="https://www.figma.com/design/..."
+                    value={config.figmaUrl}
+                    onChange={(event) => handleFigmaUrlChange(event.target.value)}
+                  />
+                  {figmaParseError && <p className="field-error">{figmaParseError}</p>}
+                </label>
                 <label className="field">
                   <span>File key</span>
                   <input
                     type="text"
-                    placeholder="Ej: AbCdEF123"
+                    placeholder="Extraido automaticamente"
                     value={config.figmaFileKey}
-                    onChange={(event) => handleInputChange('figmaFileKey', event.target.value)}
+                    readOnly
                   />
                 </label>
                 <label className="field">
                   <span>Frame / node ID</span>
                   <input
                     type="text"
-                    placeholder="Ej: 2:3456"
+                    placeholder="Extraido automaticamente"
                     value={config.figmaNodeId}
-                    onChange={(event) => handleInputChange('figmaNodeId', event.target.value)}
+                    readOnly
                   />
                 </label>
                 <label className="field full">
@@ -433,6 +505,7 @@ function App() {
                       URL.revokeObjectURL(previewUrl)
                       setPreviewUrl(null)
                     }
+                    setFigmaParseError(null)
                   }}
                   disabled={isRunning}
                 >
